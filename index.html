@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>yapack — combine header e foto de perfil do X</title>
+  <meta name="description" content="Escolha a melhor combinação entre header (banner) e foto de perfil do Twitter/X. Tudo roda no seu navegador: nenhuma imagem é enviada.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Crect x='10' y='14' width='44' height='16' rx='4' fill='white' opacity='.85'/%3E%3Ccircle cx='22' cy='34' r='11' fill='white' stroke='%23000000' stroke-width='4'/%3E%3C/svg%3E">
+  <script>
+    // Aplica o tema do site antes de pintar a página (evita "piscar").
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('hm-theme'); } catch (e) {}
+      if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Pular para o conteúdo</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#000000"/>
+        <rect x="10" y="14" width="44" height="16" rx="4" fill="#fff" opacity=".85"/>
+        <circle cx="22" cy="34" r="11" fill="#fff" stroke="#000000" stroke-width="4"/>
+      </svg>
+      <span class="brand-name">yapack</span>
+    </div>
+    <p class="privacy"><span aria-hidden="true">🔒</span> Tudo acontece no seu navegador. Nenhuma imagem é enviada.</p>
+    <button type="button" id="appThemeBtn" class="btn btn-ghost btn-sm" aria-label="Alternar tema do site">
+      <span aria-hidden="true">◐</span> <span id="appThemeLabel">Tema</span>
+    </button>
+  </header>
+
+  <nav class="stepper" aria-label="Etapas">
+    <div role="tablist" class="stepper-list" aria-label="Etapas">
+      <button type="button" role="tab" id="tab-1" aria-controls="step-1" aria-selected="true" data-step="1" class="step">
+        <span class="step-n">1</span><span class="step-l">Headers</span><span class="step-c" id="countHeaders" aria-label="headers salvas">0</span>
+      </button>
+      <span class="step-sep" aria-hidden="true"></span>
+      <button type="button" role="tab" id="tab-2" aria-controls="step-2" aria-selected="false" tabindex="-1" data-step="2" class="step">
+        <span class="step-n">2</span><span class="step-l">Ícone</span><span class="step-c" id="countIcons" aria-label="ícones salvos">0</span>
+      </button>
+      <span class="step-sep" aria-hidden="true"></span>
+      <button type="button" role="tab" id="tab-3" aria-controls="step-3" aria-selected="false" tabindex="-1" data-step="3" class="step">
+        <span class="step-n">3</span><span class="step-l">Ranking</span><span class="step-c" id="countPairs" aria-label="combinações">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="progress" class="progress" hidden>
+    <div class="progress-text"><span>Analisando imagens…</span> <span id="progressText"></span></div>
+    <div class="progress-track" id="progressBar" role="progressbar" aria-label="Progresso da análise" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+  </div>
+
+  <main id="main">
+    <!-- ============ PASSO 1: HEADERS ============ -->
+    <section id="step-1" class="panel" role="tabpanel" aria-labelledby="tab-1" tabindex="-1">
+      <div class="panel-head">
+        <h1>1. Biblioteca de headers</h1>
+        <p>Envie as imagens de capa que você quer testar. O tamanho recomendado pelo X é <strong>1500 × 500 px</strong> (proporção 3:1). Elas ficam salvas neste navegador.</p>
+      </div>
+
+      <div class="dropzone" id="headerDrop">
+        <input type="file" id="headerInput" class="sr-only" accept="image/png,image/jpeg,image/webp" multiple>
+        <label for="headerInput" class="dropzone-label">
+          <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path fill="currentColor" d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 16H5V5h14v14Zm-5.04-6.71-2.75 3.54-1.96-2.36L6.5 17h11l-3.54-4.71Z"/></svg>
+          <span class="dz-title">Arraste as headers para cá</span>
+          <span class="dz-sub">ou <u>clique para escolher</u> · PNG, JPG ou WEBP · até 15 MB cada · várias de uma vez</span>
+        </label>
+      </div>
+
+      <div class="lib-toolbar">
+        <p id="headerSummary" class="muted"></p>
+        <div class="lib-actions">
+          <button type="button" id="cropAllBtn" class="btn btn-ghost btn-sm" hidden>Cortar todas para 3:1</button>
+          <button type="button" id="clearHeadersBtn" class="btn btn-danger-ghost btn-sm" disabled>Limpar tudo</button>
+        </div>
+      </div>
+
+      <div id="headersEmpty" class="empty">
+        <div class="empty-art" aria-hidden="true">🖼️</div>
+        <h2>Nenhuma header ainda</h2>
+        <p>Suba duas ou mais imagens para comparar. Quanto mais opções, mais útil o ranking.</p>
+      </div>
+      <ul id="headerGrid" class="header-grid" aria-label="Headers salvas"></ul>
+
+      <div class="panel-nav">
+        <button type="button" class="btn btn-primary" data-goto="2">Próximo: ícone →</button>
+      </div>
+    </section>
+
+    <!-- ============ PASSO 2: ÍCONE ============ -->
+    <section id="step-2" class="panel" role="tabpanel" aria-labelledby="tab-2" tabindex="-1" hidden>
+      <div class="panel-head">
+        <h1>2. Foto de perfil</h1>
+        <p>Envie um ou mais ícones. O recorte quadrado é automático (pelo centro); ajuste o enquadramento arrastando e com o zoom. Escolha qual ícone está <strong>ativo</strong>.</p>
+      </div>
+
+      <div class="icon-layout">
+        <div class="icon-col">
+          <div class="dropzone dropzone-sm" id="iconDrop">
+            <input type="file" id="iconInput" class="sr-only" accept="image/png,image/jpeg,image/webp" multiple>
+            <label for="iconInput" class="dropzone-label">
+              <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.42 0-8 2.24-8 5v3h16v-3c0-2.76-3.58-5-8-5Z"/></svg>
+              <span class="dz-title">Arraste a foto de perfil</span>
+              <span class="dz-sub">ou <u>clique para escolher</u> · PNG, JPG ou WEBP</span>
+            </label>
+          </div>
+
+          <h2 class="sub-h">Seus ícones</h2>
+          <div id="iconsEmpty" class="empty empty-sm">
+            <p>Nenhum ícone salvo ainda.</p>
+          </div>
+          <ul id="iconGrid" class="icon-grid" aria-label="Ícones salvos"></ul>
+        </div>
+
+        <div class="cropper-card" id="cropperCard" hidden>
+          <h2 class="sub-h">Enquadramento do ícone ativo</h2>
+          <div class="crop-stage">
+            <canvas id="cropCanvas" width="720" height="720" tabindex="0"
+              aria-label="Área de enquadramento. Use as setas para mover a imagem e as teclas mais e menos para zoom."></canvas>
+          </div>
+          <div class="crop-controls">
+            <label for="cropZoom" class="crop-zoom-label">Zoom</label>
+            <input type="range" id="cropZoom" min="1" max="6" step="0.01" value="1">
+            <button type="button" id="cropReset" class="btn btn-ghost btn-sm">Recentralizar</button>
+          </div>
+          <p class="hint">Arraste para mover · roda do mouse ou controle para zoom · teclado: setas e + / −. <span id="cropStatus" class="crop-status" aria-live="polite"></span></p>
+        </div>
+      </div>
+
+      <div class="panel-nav">
+        <button type="button" class="btn btn-ghost" data-goto="1">← Headers</button>
+        <button type="button" class="btn btn-primary" data-goto="3">Ver ranking →</button>
+      </div>
+    </section>
+
+    <!-- ============ PASSO 3: RANKING ============ -->
+    <section id="step-3" class="panel" role="tabpanel" aria-labelledby="tab-3" tabindex="-1" hidden>
+      <div class="panel-head">
+        <h1>3. Ranking das combinações</h1>
+        <p>Cada par header + ícone recebe uma nota de 0 a 100. Ajuste os pesos e veja o ranking mudar na hora.</p>
+      </div>
+
+      <div class="rank-layout">
+        <aside class="controls" aria-label="Opções do ranking">
+          <fieldset class="seg">
+            <legend>Visualização</legend>
+            <div class="seg-row">
+              <input type="radio" name="view" id="view-desktop" value="desktop"><label for="view-desktop">Desktop</label>
+              <input type="radio" name="view" id="view-mobile" value="mobile"><label for="view-mobile">Mobile</label>
+            </div>
+          </fieldset>
+          <fieldset class="seg">
+            <legend>Tema do perfil</legend>
+            <div class="seg-row">
+              <input type="radio" name="mockTheme" id="mt-light" value="light"><label for="mt-light">Claro</label>
+              <input type="radio" name="mockTheme" id="mt-dark" value="dark"><label for="mt-dark">Escuro</label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="sortBy">Ordenar por</label>
+            <select id="sortBy"></select>
+          </div>
+          <label class="check"><input type="checkbox" id="onlyFav"> Só favoritos</label>
+          <label class="check"><input type="checkbox" id="allIcons"> Comparar todos os ícones salvos</label>
+
+          <details class="box" open>
+            <summary>Pesos dos critérios</summary>
+            <div id="weights" class="weights"></div>
+            <button type="button" id="resetWeights" class="btn btn-ghost btn-sm">Restaurar padrões</button>
+          </details>
+
+          <details class="box">
+            <summary>Perfil de exemplo</summary>
+            <div class="field"><label for="pfName">Nome</label><input type="text" id="pfName" maxlength="50" autocomplete="off"></div>
+            <div class="field"><label for="pfHandle">@usuário</label><input type="text" id="pfHandle" maxlength="15" autocomplete="off" spellcheck="false"></div>
+            <div class="field"><label for="pfBio">Bio</label><textarea id="pfBio" rows="3" maxlength="160"></textarea></div>
+          </details>
+        </aside>
+
+        <div class="results">
+          <p id="rankSummary" class="muted rank-summary" aria-live="polite"></p>
+          <div id="rankEmpty" class="empty" hidden></div>
+          <ol id="ranking" class="ranking" aria-label="Ranking de combinações"></ol>
+          <div class="more-wrap"><button type="button" id="showMore" class="btn btn-ghost" hidden>Mostrar mais</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>yapack · site estático · seus arquivos ficam só no IndexedDB deste navegador.</p>
+  </footer>
+
+  <dialog id="confirmDialog" class="dialog" aria-labelledby="confirmTitle" aria-describedby="confirmMsg">
+    <form method="dialog">
+      <h2 id="confirmTitle">Confirmar</h2>
+      <p id="confirmMsg"></p>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="btn btn-ghost">Cancelar</button>
+        <button type="submit" value="ok" class="btn btn-danger" id="confirmOk">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="analysis.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
